@@ -49,7 +49,7 @@ Anything with a `Roll(r Source, out []Drop[T]) []Drop[T]` method is an entry, so
 
 ## Determinism
 
-A roll is a pure function of the table and the source's stream. A `Source` is anything with `Uint64() uint64`: `rand.PCG`, `rand.ChaCha8` and both `math/rand` `Rand` types all qualify. lootkit derives every number from `Uint64` itself instead of using `math/rand`'s helpers, so results do not depend on the Go version.
+A roll is a pure function of the table and the source's stream. A `Source` is anything with `Uint64() uint64`: `rand.PCG`, `rand.ChaCha8` and both `math/rand` `Rand` types all qualify. lootkit derives every number from `Uint64` itself instead of using `math/rand`'s helpers, so results do not depend on how `math/rand` is implemented. `Normal` and `Exponential` also call `math.Log` and `math.Cos`, whose last bits Go does not pin across releases or architectures; tables using them are reproducible on one platform and toolchain, and the stream golden would flag a change.
 
 Each entry and distribution consumes a fixed, documented number of values: `Chance` and `OneOf` take one, plus whatever their picked branch takes; `Uniform` and `Exponential` take one; `Normal` takes two. Tuning a weight down to zero does not shift the stream of the entries after it.
 

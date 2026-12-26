@@ -19,4 +19,6 @@ func TestMap(t *testing.T) {
 	}
 	mustPanic(t, "nil entry", func() { Map[int](nil) })
 	mustPanic(t, "nil func", func() { Map(Item(1)).To((func(int) string)(nil)) })
+	// A Mapper not made by Map must fail when built, never when rolled.
+	mustPanic(t, "zero mapper", func() { Mapper[int]{}.To(strconv.Itoa) })
 }
