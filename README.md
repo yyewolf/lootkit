@@ -9,7 +9,6 @@
   <a href="https://pkg.go.dev/github.com/yyewolf/lootkit"><img src="https://pkg.go.dev/badge/github.com/yyewolf/lootkit.svg" alt="Go Reference"></a>
   <a href="https://github.com/yyewolf/lootkit/actions/workflows/ci.yaml"><img src="https://github.com/yyewolf/lootkit/actions/workflows/ci.yaml/badge.svg?branch=main" alt="CI"></a>
   <a href="https://github.com/yyewolf/lootkit/actions/workflows/ci.yaml"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fyyewolf%2Flootkit%2Fbadges%2Fcoverage.json" alt="Coverage"></a>
-  <a href="https://goreportcard.com/report/github.com/yyewolf/lootkit"><img src="https://goreportcard.com/badge/github.com/yyewolf/lootkit" alt="Go Report Card"></a>
   <a href="https://github.com/yyewolf/lootkit/tags"><img src="https://img.shields.io/github/v/tag/yyewolf/lootkit?sort=semver&label=version" alt="Version"></a>
   <img src="https://img.shields.io/github/go-mod/go-version/yyewolf/lootkit" alt="Go version">
   <img src="https://img.shields.io/badge/dependencies-none-brightgreen" alt="No dependencies">
