@@ -25,7 +25,7 @@ func (d *decoder) entry(depth int) Entry[string] {
 		op %= 3 // leaves only
 	}
 	item := string(rune('a' + b%5))
-	switch op % 8 {
+	switch op % 9 {
 	case 0:
 		return Item(item)
 	case 1:
@@ -48,6 +48,9 @@ func (d *decoder) entry(depth int) Entry[string] {
 		return All(es...)
 	case 6:
 		return Repeat(Uniform(0, int(b%4)), d.entry(depth+1))
+	case 7:
+		// A float stat folded into range, then rounded into an amount.
+		return Amount(item, Round(Reflect(NormalFloat(float64(b%50), float64(b%20)), 0, 30)))
 	default:
 		return Map(Amount(int(b), Clamp(Normal(float64(b), 3), 0, 300))).To(strconv.Itoa)
 	}
