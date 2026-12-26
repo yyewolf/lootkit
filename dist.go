@@ -73,10 +73,7 @@ func Normal(mean, sd float64) Dist {
 }
 
 func (d normalDist) Int(r Source) int {
-	// 1 - float is in (0, 1], so the log is always finite.
-	u1, u2 := float(r), float(r)
-	z := math.Sqrt(-2*math.Log(1-u1)) * math.Cos(2*math.Pi*u2)
-	return int(math.Round(d.mean + d.sd*z))
+	return int(math.Round(d.mean + d.sd*normalZ(r)))
 }
 
 func (d normalDist) String() string {
@@ -99,7 +96,7 @@ func Exponential(rate float64) Dist {
 }
 
 func (d exponentialDist) Int(r Source) int {
-	return int(math.Floor(-math.Log(1-float(r)) / d.rate))
+	return int(math.Floor(expDraw(r) / d.rate))
 }
 
 func (d exponentialDist) String() string {
