@@ -7,11 +7,16 @@ type chanceEntry[T any] struct {
 	e Entry[T]
 }
 
-// Chance rolls e with probability p, else drops nothing. It consumes one
-// value whether it hits or not, then what e consumes on a hit, and hits
-// when that value's float is below p: Chance(1, e) always hits,
-// Chance(0, e) never does. Use Percent to write p as a percentage. It
-// panics if p is outside [0, 1] or NaN, or e is nil.
+// Chance rolls e with probability p, else drops nothing: a 5% critical
+// hit, a 1 in 100 shiny, a monster that carries a potion one time in
+// four.
+//
+//	lootkit.Chance(lootkit.Percent(25), lootkit.Item("potion"))
+//
+// It consumes one value whether it hits or not, then what e consumes on a
+// hit, and hits when that value's float is below p: Chance(1, e) always
+// hits, Chance(0, e) never does. Use [Percent] to write p as a percentage.
+// It panics if p is outside [0, 1] or NaN, or e is nil.
 func Chance[T any](p float64, e Entry[T]) Entry[T] {
 	if !(p >= 0 && p <= 1) {
 		panic(fmt.Sprintf("lootkit: Chance(%v): p must be in [0, 1]", p))
@@ -33,15 +38,18 @@ func (c chanceEntry[T]) explain() node {
 	return node{label: "chance " + formatPercent(c.p), children: []node{explainEntry(c.e)}}
 }
 
-// Choice is one weighted branch of a OneOf, made by Weight.
+// Choice is one weighted branch of a [OneOf], made by [Weight]: one slice
+// of a prize wheel.
 type Choice[T any] struct {
 	w float64
 	e Entry[T]
 }
 
-// Weight makes a OneOf choice of weight w rolling e. Weights are relative:
-// 95 and 5 behave like 0.95 and 0.05. A zero weight choice is never
-// picked. It panics on a negative, NaN or infinite w, or a nil e.
+// Weight makes a [OneOf] choice of weight w rolling e. Weights are
+// relative, like the sizes of slices on a prize wheel: 95 and 5 behave
+// like 0.95 and 0.05, or 19 and 1. A zero weight choice is never picked,
+// which turns a prize off without shifting the stream. It panics on a
+// negative, NaN or infinite w, or a nil e.
 func Weight[T any](w float64, e Entry[T]) Choice[T] {
 	if !finite(w) || w < 0 {
 		panic(fmt.Sprintf("lootkit: Weight(%v): need a finite weight >= 0", w))
@@ -60,8 +68,16 @@ type oneOfEntry[T any] struct {
 	last int
 }
 
-// OneOf rolls exactly one of its choices, picked by weight. It consumes
-// one value, then what the picked choice consumes. The value's float,
+// OneOf rolls exactly one of its choices, picked by weight, like a gacha
+// pull that lands on one star rarity:
+//
+//	lootkit.OneOf(
+//		lootkit.Weight(94, lootkit.Item("3 star")),
+//		lootkit.Weight(5, lootkit.Item("4 star")),
+//		lootkit.Weight(1, lootkit.Item("5 star")),
+//	)
+//
+// It consumes one value, then what the picked choice consumes. The value's float,
 // times the total weight, lands in the first choice whose cumulative
 // weight exceeds it. With no choices, or only zero weights, it drops
 // nothing but still consumes its value, so tuning a branch down to zero
@@ -109,12 +125,19 @@ func (o oneOfEntry[T]) explain() node {
 	return n
 }
 
-// OneOfBy builds a OneOf from data: one choice per item, weighted by
-// weight and rolling entry. Weights are read once, here. Items keep their
-// slice order, which decides the picks; sort items built from a map
-// first. It is a function rather than a method because it introduces the
-// item type E. It panics on a nil weight or entry, and on any weight
-// Weight rejects.
+// OneOfBy builds a [OneOf] from data: one choice per item, weighted by
+// weight and rolling entry. It suits pools loaded from a file or a
+// database, such as every card in a set with its own drop weight:
+//
+//	pick := lootkit.OneOfBy(cards,
+//		func(c Card) float64 { return c.Weight },
+//		lootkit.Item[Card],
+//	)
+//
+// Weights are read once, here. Items keep their slice order, which decides
+// the picks; sort items built from a map first. It is a function rather
+// than a method because it introduces the item type E. It panics on a nil
+// weight or entry, and on any weight [Weight] rejects.
 func OneOfBy[E, T any](items []E, weight func(E) float64, entry func(E) Entry[T]) Entry[T] {
 	if weight == nil || entry == nil {
 		panic("lootkit: OneOfBy: nil weight or entry func")

@@ -1,6 +1,7 @@
 package lootkittest_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/yyewolf/lootkit"
@@ -33,5 +34,24 @@ func TestCounting(t *testing.T) {
 	// normal amount.
 	if c.N != 3 {
 		t.Errorf("consumed %d values, want 3", c.N)
+	}
+}
+
+// TestAtPanics: a script needs values, each a float a source can yield.
+func TestAtPanics(t *testing.T) {
+	for name, fs := range map[string][]float64{
+		"no values": nil,
+		"negative":  {-0.1},
+		"one":       {1},
+		"NaN":       {math.NaN()},
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("At(%s) did not panic", name)
+				}
+			}()
+			lootkittest.At(fs...)
+		}()
 	}
 }

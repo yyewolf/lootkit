@@ -1,10 +1,17 @@
 package lootkit
 
-// Mapper holds an entry whose items To converts. Map makes one.
+// Mapper holds an entry whose items [Mapper.To] converts. [Map] makes one.
 type Mapper[T any] struct{ e Entry[T] }
 
-// Map starts converting e's items into another type:
-// Map(cards).To(func(c *Card) Reward { ... }). It panics on a nil e.
+// Map starts converting e's items into another type, like a cashier who
+// swaps prize tickets for the prizes themselves: a table written with
+// plain card ids rolls the game's reward values.
+//
+//	rewards := lootkit.Map(cardIDs).To(func(id string) Reward {
+//		return Reward{Card: id}
+//	})
+//
+// It panics on a nil e.
 func Map[T any](e Entry[T]) Mapper[T] {
 	if e == nil {
 		panic("lootkit: Map: nil entry")
