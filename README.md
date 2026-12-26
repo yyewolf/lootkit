@@ -47,6 +47,26 @@ Amounts and counts come from distributions: `Fixed`, `Uniform`, `Normal`, `Expon
 
 Anything with a `Roll(r Source, out []Drop[T]) []Drop[T]` method is an entry, so your own entries nest with the built in ones.
 
+## Float stats
+
+For stats a game stores as floats, such as a card's IV, `FloatDist` draws a `float64`: `UniformFloat`, `NormalFloat`, `ExponentialFloat`, `ClampFloat`, and `Reflect`, which folds draws back into a range by mirroring them at the bounds, so no draws pile up on a rare top value. `Round` and `Floor` turn a float distribution into an integer one; `Normal` and `Exponential` are exactly `Round(NormalFloat(...))` and `Floor(ExponentialFloat(...))`.
+
+```go
+iv := lootkit.Reflect(lootkit.NormalFloat(50, 15), 0, 100).Float(src)
+```
+
+## Sharing a source
+
+`lootkit.Locked(src)` makes one source safe to roll from many goroutines. Build it once where the program starts and pass it to everything that rolls:
+
+```go
+src := lootkit.Locked(rand.NewPCG(seed, 0))
+```
+
+## Testing code that rolls
+
+`lootkittest.At(0.5, 0.05)` is a source whose values read as those floats in turn, so a test scripts each roll a table makes in order instead of hunting for a seed. `lootkittest.Top` reaches the top of every `Uniform` and misses every `Chance` below 1; `lootkittest.Counting` counts the values a roll consumes.
+
 ## Determinism
 
 A roll is a pure function of the table and the source's stream. A `Source` is anything with `Uint64() uint64`: `rand.PCG`, `rand.ChaCha8` and both `math/rand` `Rand` types all qualify. lootkit derives every number from `Uint64` itself instead of using `math/rand`'s helpers, so results do not depend on how `math/rand` is implemented. `Normal` and `Exponential` also call `math.Log` and `math.Cos`, whose last bits Go does not pin across releases or architectures; tables using them are reproducible on one platform and toolchain, and the stream golden would flag a change.
