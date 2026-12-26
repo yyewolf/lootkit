@@ -140,9 +140,11 @@ func Explain[T any](e Entry[T]) string
 ```
 chance 1.5%
   one of
-    95%    classic
-    5%     rare
+    95% classic
+    5% rare
 ```
+
+An amount prints as `liens × uniform(1, 3)`, a group as `all` or `repeat uniform(1, 3)` over its children, a mapped entry as `map` over its inner entry.
 
 Items print with `%v` (or `fmt.Stringer`). The format is part of the API from v1, so callers can commit it as a golden. Percentages print with up to four significant digits.
 
@@ -188,7 +190,7 @@ lootkit/
   example_test.go   the coverage cases as runnable examples
   testdata/stream.golden
   README.md
-  LICENSE           MIT, added with this spec
+  LICENSE           BSD 3-Clause, added with this spec
   .github/workflows/ci.yaml   go vet, go test -race, staticcheck
 ```
 
