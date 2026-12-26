@@ -130,3 +130,23 @@ func TestExplainChoice(t *testing.T) {
 		t.Errorf("Explain = %q, want %q", got, want)
 	}
 }
+
+// TestOneOfRejectsZeroChoice: a Choice literal skips Weight's checks, so
+// OneOf refuses it rather than rolling a nil entry later.
+func TestOneOfRejectsZeroChoice(t *testing.T) {
+	mustPanic(t, "OneOf(Choice{})", func() { OneOf(Choice[string]{}) })
+}
+
+// TestOneOfRoundingFallback: if float rounding ever left the cumulative
+// walk short of the drawn value, the pick falls to the last choice with a
+// nonzero weight, not to a zero weight one after it.
+func TestOneOfRoundingFallback(t *testing.T) {
+	o := oneOfEntry[string]{
+		cs:    []Choice[string]{Weight(1, Item("a")), Weight(1, Item("b")), Weight(0, Item("c"))},
+		total: 4, // larger than the weights sum to, as rounding could make it
+		last:  1,
+	}
+	if got := Roll(fixed(^uint64(0)), Entry[string](o)); len(got) != 1 || got[0].Item != "b" {
+		t.Fatalf("rolled %v, want [{b 1}]", got)
+	}
+}

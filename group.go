@@ -3,8 +3,15 @@ package lootkit
 type allEntry[T any] struct{ es []Entry[T] }
 
 // All rolls every entry, in order, and consumes what each consumes in
-// that order. It pairs a guaranteed drop with chances on top:
-// All(Item(dust), Chance(0.175, Item(dust))). It panics on a nil entry.
+// that order: everything in a treasure chest, or a guaranteed drop with
+// chances on top.
+//
+//	lootkit.All(
+//		lootkit.Amount("gold", lootkit.Uniform(50, 100)),
+//		lootkit.Chance(lootkit.Percent(20), lootkit.Item("gem")),
+//	)
+//
+// It panics on a nil entry.
 func All[T any](es ...Entry[T]) Entry[T] {
 	for _, e := range es {
 		if e == nil {
@@ -34,10 +41,14 @@ type repeatEntry[T any] struct {
 	e Entry[T]
 }
 
-// Repeat draws a count from n, then rolls e that many times; a count of
-// zero or less rolls nothing. It consumes what n consumes, then each roll
-// of e in turn. Drops are not merged: Repeat(Fixed(3), Item(x)) drops x
-// three times, and Tally sums them. It panics on a nil n or e.
+// Repeat draws a count from n, then rolls e that many times, like a
+// booster pack that holds five cards, each one rolled on its own:
+//
+//	lootkit.Repeat(lootkit.Fixed(5), cardPick)
+//
+// A count of zero or less rolls nothing. It consumes what n consumes, then
+// each roll of e in turn. Drops are not merged: Repeat(Fixed(3), Item(x))
+// drops x three times, and [Tally] sums them. It panics on a nil n or e.
 func Repeat[T any](n Dist, e Entry[T]) Entry[T] {
 	if n == nil {
 		panic("lootkit: Repeat: nil dist")

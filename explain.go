@@ -37,9 +37,10 @@ func formatPercent(f float64) string {
 }
 
 // Explain renders a table as an indented tree, one line per entry, two
-// spaces per level, every line ending in a newline. It shows the local
-// odds of each branch: a chance's probability, each choice's share of its
-// OneOf, each amount's distribution. Items print with fmt.Sprint, so a
+// spaces per level, every line ending in a newline: the odds a game would
+// publish on its drop rate page. It shows the local odds of each branch: a
+// chance's probability, each choice's share of its OneOf, each amount's
+// distribution. Items print with fmt.Sprint, so a
 // String method controls how they read. The format is stable, so callers
 // can commit it as a golden:
 //
