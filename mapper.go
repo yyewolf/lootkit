@@ -15,8 +15,12 @@ func Map[T any](e Entry[T]) Mapper[T] {
 // To returns an entry that rolls the mapped entry and converts each
 // drop's item with f, keeping its N. It consumes what the mapped entry
 // consumes. To is a generic method so the target type U is the only type
-// argument a call site might name. It panics on a nil f.
+// argument a call site might name. It panics on a nil f, or on a Mapper
+// not made by Map.
 func (m Mapper[T]) To[U any](f func(T) U) Entry[U] {
+	if m.e == nil {
+		panic("lootkit: Map.To: nil entry, make the Mapper with Map")
+	}
 	if f == nil {
 		panic("lootkit: Map.To: nil func")
 	}
