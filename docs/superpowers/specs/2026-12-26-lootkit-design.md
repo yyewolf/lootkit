@@ -65,6 +65,8 @@ Composition covers the rest:
 - Conditions on caller context (every tenth level): the caller builds the table per roll with an `if`. Tables are cheap values, so this stays plain Go rather than a `When` entry.
 - Nested chances (a drop, then rare or classic): `Chance(0.015, OneOf(Weight(95, Item(classic)), Weight(5, Item(rare))))`.
 
+`Chance` takes a fraction. `Percent(p float64) float64` returns p / 100 for tables written the way game designers state odds: `Chance(Percent(12.5), e)`. It is a plain conversion, not a second entry, so `Explain` prints the same either way.
+
 Constructors panic on programmer errors, like `regexp.MustCompile`: p outside [0, 1], a negative, NaN or infinite weight, a nil entry or dist, `Uniform` with lo > hi, a negative `sd`, a `rate` <= 0. A `Repeat` whose count draws <= 0 rolls nothing. A `OneOf` whose weights are all zero rolls nothing and still consumes its value, so a tuned down table does not shift the stream of the entries after it.
 
 Entries are immutable after construction and safe to roll from many goroutines, each with its own `Source`.
@@ -83,13 +85,20 @@ type Dist interface {
 |---|---|---|
 | `Fixed(n)` | n | nothing |
 | `Uniform(lo, hi)` | lo..hi inclusive | one value |
-| `Normal(mean, sd float64)` | `mean + sd*z`, truncated toward zero | two values |
-| `Exponential(rate float64)` | `z / rate`, truncated | one value |
+| `Normal(mean, sd float64)` | `mean + sd*z`, rounded to nearest | two values |
+| `Exponential(rate float64)` | `z / rate`, rounded down | one value |
 | `Clamp(d, lo, hi)` | d clamped to [lo, hi] | what d consumes |
 | `Scale(d, f float64)` | `int(float64(d) * f)` | what d consumes |
 | `Add(d, k int)` | d + k | what d consumes |
 
 `Scale` and `Add` exist because amounts scale with game context: a room's difficulty, a hunt's multiplier, a card's level bonus.
+
+Rounding, stated in each constructor's doc comment:
+
+- `Normal` rounds to the nearest int, halves away from zero (`math.Round`). Draws then center on `mean`: `Normal(840, 50)` averages 840. Truncating toward zero would pull every draw half a unit toward 0 and make negative and positive draws round differently.
+- `Exponential` rounds down. That makes it the geometric distribution, the discrete form of the exponential: most draws are 0, and the chance of each next value falls by the same factor. Each draw is k with probability `(1 - q) q^k`, `q = e^-rate`, and the mean is `1 / (e^rate - 1)`, about `1/rate - 0.5` for small rates; the doc comment gives both.
+- `Scale` truncates toward zero, like the `int(float64(n) * f)` the game writes today. Amounts are counts, so a scaled 1.75 pays 1, never 2.
+- `Clamp` applies after the inner rounding, so `Clamp(Normal(...), lo, hi)` never leaves [lo, hi].
 
 ## Determinism
 
@@ -99,8 +108,8 @@ Rolls are a pure function of the table and the source's stream. That is the prop
 - `float(u)` is `float64(u>>11) / (1 << 53)`, in [0, 1).
 - `Chance(p)` hits when `float(u) < p`.
 - `OneOf` takes `x = float(u) * total` and picks the first choice whose cumulative weight exceeds x. Zero weight choices are never picked.
-- `Uniform(lo, hi)` is `lo + int(float(u) * float64(hi-lo+1))`. Bias is under 2^-53 per value, which buys a fixed one value cost and no rejection loop.
-- `Normal` is Box Muller over two values; the second normal is discarded, not cached, so entries keep no state.
+- `Uniform(lo, hi)` is `lo + int(float(u) * float64(hi-lo+1))`. For a range of n values the bias is under n/2^53, which buys a fixed one value cost and no rejection loop.
+- `Normal` is Box Muller over two values u1, u2: `z = sqrt(-2 ln(1 - float(u1))) * cos(2π float(u2))`. `1 - float` is in (0, 1], so the log is finite. The sine half is discarded, not cached, so entries keep no state.
 - `Exponential` is `-ln(1 - float(u))`.
 
 Every entry and distribution consumes a fixed number of values for a given outcome (the tables above), so callers can reason about what a change shifts.
@@ -154,7 +163,7 @@ called as `lootkit.Map(e).To(f)`, which reads better than `lootkit.Map[T, U](e, 
 Each rwbyadv3 site written with the library, to show the API is enough:
 
 - Chat drops (`internal/drops`): `Chance(0.015, OneOf(Weight(95, Item(classic)), Weight(5, Item(rare))))`.
-- Daily reward: `Chance(p, Amount(liens, Clamp(Normal(120*day, 50), 100, 1500)))`, p chosen to keep today's 89%.
+- Daily reward: `Chance(p, Amount(liens, Clamp(Normal(120*day, 50), 100, 1500)))`, p chosen to keep today's 89%. Amounts move up half a Lien on average, since today's code truncates.
 - Level up, per level gained n: `All(Chance(0.125, Amount(box, Uniform(1, isqrt(level)))), Chance(0.065, Amount(rare, Uniform(1, isqrt(level)))), Amount(liens, Uniform(54, 206+6*(n+1))))`, plus an `if` that appends the every tenth level dust and backpack entries and the every twenty fifth level card box.
 - Missions: hunts are `OneOf(Weight(10, failure), Weight(90, success))`; success is `All(Amount(liens, Scale(Add(Uniform(80, 200), 10*min(level, 100)), 3)), Chance(0.25, Item(classic)), Chance(0.05, Item(rare)))`. The backpack cap stays in the caller.
 - Card boxes (`lootbox.Pick`): `OneOfBy(families, familyWeight, func(f) Entry { return OneOfBy(f.members, memberWeight, Item) })`.
@@ -179,7 +188,7 @@ lootkit/
   example_test.go   the coverage cases as runnable examples
   testdata/stream.golden
   README.md
-  LICENSE           MIT
+  LICENSE           MIT, added with this spec
   .github/workflows/ci.yaml   go vet, go test -race, staticcheck
 ```
 
@@ -188,12 +197,8 @@ lootkit/
 - Unit tests per entry and distribution, including the panics.
 - The stream golden: a seeded `rand.PCG` rolled through a table using every entry and distribution, with output and the count of `Uint64` calls pinned. `-update` rewrites it; a diff there is a breaking change.
 - Consumption tests: a counting `Source` asserts every entry uses exactly the values its row in the tables says.
-- Odds tests: seeded rolls over 10^6 trials, every observed rate within a fixed tolerance of the declared one. The seed makes them deterministic, not flaky.
+- Odds tests: seeded rolls over 10^6 trials, every observed rate within a fixed tolerance of the declared one, and every distribution's sample mean within tolerance of its documented mean (which catches a rounding regression). The seed makes them deterministic, not flaky.
 - A fuzz test building random tables from bytes: no panics past construction, `Explain` never fails.
 - Examples double as the README's snippets.
 
-## Open questions
 
-1. `Chance` takes a fraction (0.125). The game writes percents and permille; a `Percent(12.5)` helper is cheap, but two ways to say one thing is noise. Fraction only unless you want the helper.
-2. `Normal` truncates toward zero to match the current daily code. Rounding is arguably more correct; changing it later is a breaking change.
-3. License: MIT unless you prefer another.
