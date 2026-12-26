@@ -28,7 +28,7 @@ type fixedDist int
 // Fixed always draws n and consumes nothing.
 func Fixed(n int) Dist { return fixedDist(n) }
 
-func (d fixedDist) Int(Source) int  { return int(d) }
+func (d fixedDist) Int(Source) int { return int(d) }
 func (d fixedDist) String() string { return strconv.Itoa(int(d)) }
 
 type uniformDist struct{ lo, hi int }
