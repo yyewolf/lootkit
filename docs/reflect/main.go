@@ -1,13 +1,10 @@
 //go:build ignore
 
-// This program draws docs/reflect.svg, the histogram the README shows for
-// Reflect. It rolls the real distributions a million times each, so the
-// picture is measured, never derived from a formula. Regenerate it with:
+// This program draws docs/reflect.svg, the histogram in the README. It rolls
+// the real distributions a million times each from a fixed seed. Regenerate
+// the file with:
 //
 //	go run docs/reflect/main.go > docs/reflect.svg
-//
-// The seed is fixed, so a given toolchain and platform draws the same
-// picture every time.
 package main
 
 import (

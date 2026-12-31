@@ -211,7 +211,7 @@ reflected := lootkit.Reflect(bell, 0, 100)    // a roll past 100 bounces back in
   <img src="docs/reflect.svg" alt="Histogram of one million rolls each of ClampFloat and Reflect over NormalFloat(62, 15). ClampFloat has a spike at 100, Reflect has none." width="720">
 </p>
 
-The picture is measured, not derived: [docs/reflect/main.go](docs/reflect/main.go) rolls both distributions a million times from a fixed seed and draws what came out. Clamping stacks every overshoot on 100 itself, so the last bar is several times taller than its neighbours. Reflecting spreads the same overshoot over the values just below 100, so the top stays rare. Regenerate it with `go run docs/reflect/main.go > docs/reflect.svg`.
+The graph is measured, not derived: [docs/reflect/main.go](docs/reflect/main.go) rolls both a million times from a fixed seed. Regenerate it with `go run docs/reflect/main.go > docs/reflect.svg`.
 
 ## Printing the odds
 
