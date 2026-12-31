@@ -200,6 +200,19 @@ A `FloatDist` draws a `float64`, for stats a game stores as floats.
 
 `Reflect` matters for stats whose top value should stay rare. Over 100,000 rolls of `NormalFloat(62, 15)` folded into [0, 100], clamping makes 554 perfect 100s. Reflecting makes none ([ExampleReflect](https://pkg.go.dev/github.com/yyewolf/lootkit#example-Reflect)).
 
+```go
+bell := lootkit.NormalFloat(62, 15)
+
+clamped := lootkit.ClampFloat(bell, 0, 100)   // a roll past 100 becomes exactly 100
+reflected := lootkit.Reflect(bell, 0, 100)    // a roll past 100 bounces back inside
+```
+
+<p align="center">
+  <img src="docs/reflect.svg" alt="Histogram of one million rolls each of ClampFloat and Reflect over NormalFloat(62, 15). ClampFloat has a spike at 100, Reflect has none." width="720">
+</p>
+
+The graph is measured, not derived: [docs/reflect/main.go](docs/reflect/main.go) rolls both a million times from a fixed seed. Regenerate it with `go run docs/reflect/main.go > docs/reflect.svg`.
+
 ## Printing the odds
 
 `Explain` renders any table as an indented tree, one line per entry, with each branch's local odds. The format is stable, so a test can pin it as a golden file:
